@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TA 에고그램 정밀 진단 시스템</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;700;900&display=swap');
+        body { font-family: 'Pretendard', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .chart-container { position: relative; height: 350px; width: 100%; }
+        @media print { .no-print { display: none; } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+    <div id="app" class="max-w-3xl mx-auto bg-white min-h-screen md:min-h-0 md:my-10 md:rounded-[40px] shadow-2xl overflow-hidden border border-slate-100 flex flex-col">
+        
+        <!-- Header -->
+        <header class="bg-slate-900 p-8 text-white text-center relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-32 h-32 bg-indigo-500/20 rounded-full -mr-16 -mt-16 blur-3xl"></div>
+            <h1 class="text-3xl md:text-4xl font-black mb-2 tracking-tighter">EGOGRAM ANALYZER</h1>
+            <p class="text-slate-400 text-xs md:text-sm font-bold uppercase tracking-widest">Transactional Analysis System v3.0</p>
+        </header>
+
+        <!-- 진단 화면 -->
+        <div id="quiz-screen" class="p-5 md:p-10 flex-1">
+            <!-- Progress -->
+            <div class="mb-10">
+                <div class="flex justify-between items-end mb-3">
+                    <span class="text-sm font-black text-indigo-600" id="progress-text">진행률: 0%</span>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase" id="counter-text">0 / 50 ITEMS</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-3 p-1">
+                    <div id="progress-bar" class="bg-indigo-600 h-full rounded-full transition-all duration-500 shadow-sm" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Questions Container -->
+            <div id="questions-container" class="space-y-12 min-h-[400px]">
+                <!-- Questions will be injected here -->
+            </div>
+
+            <!-- Navigation -->
+            <div class="mt-16 flex flex-col items-center gap-6 pb-10 border-t border-slate-50 pt-10">
+                <div class="w-full flex justify-between items-center px-2">
+                    <button id="prev-btn" onclick="changePage(-1)" class="flex items-center gap-1 px-4 py-2 text-slate-400 font-black hover:text-slate-900 disabled:opacity-20 transition-all">
+                        ← BACK
+                    </button>
+                    
+                    <div id="pagination-dots" class="flex gap-1.5"></div>
+
+                    <button id="next-btn" onclick="changePage(1)" class="flex items-center gap-1 px-6 py-3 bg-indigo-600 text-white rounded-full font-black shadow-lg hover:bg-indigo-700 transition-all disabled:bg-slate-100 disabled:text-slate-300">
+                        NEXT →
+                    </button>
+                </div>
+                <div id="error-msg" class="hidden flex items-center gap-2 px-4 py-2 bg-amber-50 text-amber-600 rounded-lg text-[10px] font-black animate-pulse">
+                    ⚠️ 현재 페이지의 모든 문항을 선택해 주세요.
+                </div>
+            </div>
+        </div>
+
+        <!-- 결과 화면 -->
+        <div id="result-screen" class="hidden p-5 md:p-12 flex flex-col items-center">
+            <h2 class="text-2xl md:text-4xl font-black text-slate-900 mb-2 tracking-tighter">DIAGNOSIS PROFILE</h2>
+            <p class="text-slate-400 text-xs md:text-sm font-bold mb-10">분석 기준: 13점 미만(부족) | 23점 이상(과함)</p>
+            
+            <!-- Graph Card -->
+            <div class="w-full bg-white p-4 md:p-8 rounded-[40px] border-4 border-slate-900 shadow-[15px_15px_0px_0px_rgba(15,23,42,1)] mb-16">
+                <div class="chart-container">
+                    <canvas id="egogramChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 분석 섹션 -->
+            <div class="w-full space-y-6 mb-16 text-left">
+                <div class="bg-slate-900 p-8 rounded-[30px] text-white shadow-xl">
+                    <h3 class="text-indigo-400 text-sm font-black mb-2 uppercase tracking-widest">Analysis Type</h3>
+                    <div id="analysis-type" class="text-3xl md:text-4xl font-black mb-4">계산 중...</div>
+                    <p id="analysis-detail" class="text-slate-400 font-bold leading-relaxed text-sm md:text-base"></p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-indigo-50 p-6 rounded-3xl border-2 border-indigo-100">
+                        <h4 class="font-black text-indigo-900 mb-2 flex items-center gap-2">💡 성장 솔루션</h4>
+                        <p class="text-xs text-indigo-700 font-bold leading-relaxed">낮은 수치의 자아 에너지를 의식적으로 사용해 보세요. 삶의 유연성이 확보됩니다.</p>
+                    </div>
+                    <div class="bg-rose-50 p-6 rounded-3xl border-2 border-rose-100">
+                        <h4 class="font-black text-rose-900 mb-2 flex items-center gap-2">⚠️ 주의 사항</h4>
+                        <p class="text-xs text-rose-700 font-bold leading-relaxed">23점 이상의 자아는 주변에 압박을 줄 수 있습니다. 에너지를 조절하는 연습이 필요합니다.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4 w-full no-print">
+                <button onclick="location.reload()" class="flex-1 py-5 border-4 border-slate-900 text-slate-900 rounded-2xl font-black text-lg hover:bg-slate-50 transition-all">RESTART</button>
+                <button onclick="window.print()" class="flex-1 py-5 bg-slate-900 text-white rounded-2xl font-black text-lg hover:scale-[1.02] shadow-2xl transition-all">SAVE REPORT</button>
+            </div>
+        </div>
+
+    </div>
+
+    <footer class="mt-12 text-center text-slate-400 font-black text-[10px] tracking-widest pb-10 uppercase no-print">
+        Transactional Analysis System © 2025
+    </footer>
+
+    <script>
+        const questions = [
+            { id: 1, text: "다른 사람을 헐뜯기 보다는 칭찬을 잘 한다.", category: "NP" },
+            { id: 2, text: "일의 흑백을 명확히 가리지 않으면 마음이 불편하다.", category: "CP" },
+            { id: 3, text: "무슨 일을 할 때 좀처럼 결심하기가 어렵다.", category: "AC" },
+            { id: 4, text: "명랑하고 장난을 잘 치는 편이다.", category: "FC" },
+            { id: 5, text: "말이나 행동을 냉정하고 침착하게 한다.", category: "A" },
+            { id: 6, text: "성미가 급하고 화를 잘 낸다.", category: "CP" },
+            { id: 7, text: "사람간의 정을 중요시 한다.", category: "NP" },
+            { id: 8, text: "호기심이 강하고 기발한 착상을 잘 한다.", category: "FC" },
+            { id: 9, text: "사물의 정리정돈을 잘 한다.", category: "A" },
+            { id: 10, text: "농담을 잘 하고 익살부리기를 좋아한다.", category: "FC" },
+            { id: 11, text: "의존심이 강하다.", category: "AC" },
+            { id: 12, text: "상대의 이야기를 잘 들어주고 공감해 준다.", category: "NP" },
+            { id: 13, text: "상대의 부정한 행위나 실수에 대해 엄격하다.", category: "CP" },
+            { id: 14, text: "말할 때 숫자나 자료를 인용한다.", category: "A" },
+            { id: 15, text: "어려운 처지에 있는 사람을 보면 도와준다.", category: "NP" },
+            { id: 16, text: "자기 멋대로 말하거나 행동한다.", category: "FC" },
+            { id: 17, text: "후회하거나 아쉬운 생각에 사로잡히는 일이 많다.", category: "AC" },
+            { id: 18, text: "좌절감을 맛보는 경우가 자주 있다.", category: "AC" },
+            { id: 19, text: "'언제, 어디서, 누가'와 같은 질문을 자주 한다.", category: "A" },
+            { id: 20, text: "계획에 따라 능률적으로 일을 처리한다.", category: "A" },
+            { id: 21, text: "일을 할 때 남의 눈을 의식해 머뭇거리거나 주저한다.", category: "AC" },
+            { id: 22, text: "무슨 일이나 사실에 입각해 객관적으로 판단한다.", category: "A" },
+            { id: 23, text: "다른 사람의 부탁을 거절하지 못한다.", category: "AC" },
+            { id: 24, text: "주변 사람들에게 긴장감을 준다.", category: "CP" },
+            { id: 25, text: "봉사활동에 자주 참여한다.", category: "NP" },
+            { id: 26, text: "남의 입장을 잘 헤아리거나 배려를 잘 한다.", category: "NP" },
+            { id: 27, text: "흥이 나면 도가 지나쳐 실수를 한다.", category: "FC" },
+            { id: 28, text: "다른 사람의 장점보다는 결점이 눈에 잘 띈다.", category: "CP" },
+            { id: 29, text: "다른 사람이 반대하면 자신의 생각을 금방 바꾼다.", category: "AC" },
+            { id: 30, text: "온화하고 관대하다.", category: "NP" },
+            { id: 31, text: "상대의 말을 끊고 자신의 이야기를 하는 경우가 많다.", category: "CP" },
+            { id: 32, text: "술이나 음식, 오락을 할 때 만족스러울 때까지 즐긴다.", category: "FC" },
+            { id: 33, text: "계획을 세우고 나서 실행한다.", category: "A" },
+            { id: 34, text: "완고하고 융통성이 없다.", category: "CP" },
+            { id: 35, text: "다른 사람의 눈치를 살핀다.", category: "AC" },
+            { id: 36, text: "다른 사람과 어울려 운동이나 노래 부르기를 즐긴다.", category: "FC" },
+            { id: 37, text: "현실판단을 잘 하고 합리적으로 의사결정을 한다.", category: "A" },
+            { id: 38, text: "갖고 싶은 것이 있으면 꼭 가져야 직성이 풀린다.", category: "FC" },
+            { id: 39, text: "자신의 감정을 억제하고 잘 참는 편이다.", category: "AC" },
+            { id: 40, text: "상냥하고 부드러우며 다정스럽게 대화를 한다.", category: "NP" },
+            { id: 41, text: "일을 빨리 처리하는 편이다.", category: "A" },
+            { id: 42, text: "하고 싶은 말이 있어도 잘 못한다.", category: "AC" },
+            { id: 43, text: "상대를 무시하는 경우가 많다.", category: "CP" },
+            { id: 44, text: "낯선 사람과도 잘 어울린다.", category: "FC" },
+            { id: 45, text: "아이가 잘못했을 때 꾸짖기 보다는 달래준다.", category: "NP" },
+            { id: 46, text: "대화를 할 때 좀처럼 흥분하는 일없이 이성적으로 한다.", category: "A" },
+            { id: 47, text: "내 마음에 들지 않아도 윗사람이 시키면 그대로 한다.", category: "AC" },
+            { id: 48, text: "아이들에게 '꼭 해라', '절대로 안돼'와 같은 말을 자주한다.", category: "CP" },
+            { id: 49, text: "'와!~멋있군', '대단해'와 같이 감탄사를 자주 쓴다.", category: "FC" },
+            { id: 50, text: "매사에 비판적인 편이다.", category: "CP" }
+        ];
+
+        const categoryOrder = ["CP", "NP", "A", "FC", "AC"];
+        const categoryColors = { CP: "#EF4444", NP: "#F59E0B", A: "#10B981", FC: "#3B82F6", AC: "#8B5CF6" };
+
+        let answers = {};
+        let currentPage = 0;
+        const itemsPerPage = 5;
+
+        function init() {
+            renderQuestions();
+            renderPagination();
+            updateProgress();
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+            
+            const start = currentPage * itemsPerPage;
+            const currentItems = questions.slice(start, start + itemsPerPage);
+
+            currentItems.forEach(q => {
+                const qDiv = document.createElement('div');
+                qDiv.className = 'animate-in fade-in slide-in-from-bottom-4 duration-500';
+                qDiv.innerHTML = `
+                    <div class="flex items-start gap-3 mb-6">
+                        <span class="bg-slate-900 text-white text-[10px] font-black px-2 py-1 rounded mt-1">${String(q.id).padStart(2, '0')}</span>
+                        <h2 class="text-lg font-bold text-slate-800 leading-snug">${q.text}</h2>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                        ${[3, 2, 1, 0].map(val => {
+                            const labels = ["그렇지 않다", "약간 그렇다", "종종 그렇다", "거의 그렇다"].reverse();
+                            const isSelected = answers[q.id] === val;
+                            return `
+                                <button onclick="selectScore(${q.id}, ${val})" 
+                                    class="py-4 px-2 rounded-2xl text-center border-2 transition-all active:scale-95 touch-manipulation
+                                    ${isSelected ? 'bg-slate-900 text-white border-slate-900 shadow-xl' : 'bg-white text-slate-500 border-slate-100 hover:border-indigo-200'}">
+                                    <div class="text-lg font-black mb-1">${val}</div>
+                                    <div class="text-[10px] font-bold opacity-80">${labels[3-val]}</div>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                container.appendChild(qDiv);
+            });
+        }
+
+        function selectScore(id, val) {
+            answers[id] = val;
+            renderQuestions();
+            updateProgress();
+            checkPageComplete();
+        }
+
+        function checkPageComplete() {
+            const start = currentPage * itemsPerPage;
+            const currentItems = questions.slice(start, start + itemsPerPage);
+            const isComplete = currentItems.every(q => answers[q.id] !== undefined);
+            
+            document.getElementById('error-msg').classList.toggle('hidden', isComplete);
+            return isComplete;
+        }
+
+        function changePage(dir) {
+            if (dir === 1 && !checkPageComplete()) return;
+            
+            currentPage += dir;
+            const totalPages = Math.ceil(questions.length / itemsPerPage);
+
+            if (currentPage >= totalPages) {
+                showResults();
+                return;
+            }
+
+            renderQuestions();
+            renderPagination();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderPagination() {
+            const dots = document.getElementById('pagination-dots');
+            dots.innerHTML = '';
+            const totalPages = Math.ceil(questions.length / itemsPerPage);
+            for(let i=0; i<totalPages; i++) {
+                const dot = document.createElement('div');
+                dot.className = `h-1.5 rounded-full transition-all duration-300 ${i === currentPage ? 'w-6 bg-slate-900' : 'w-1.5 bg-slate-200'}`;
+                dots.appendChild(dot);
+            }
+            document.getElementById('prev-btn').disabled = currentPage === 0;
+            document.getElementById('next-btn').innerText = currentPage === totalPages - 1 ? 'COMPLETE' : 'NEXT →';
+        }
+
+        function updateProgress() {
+            const answered = Object.keys(answers).length;
+            const perc = (answered / questions.length) * 100;
+            document.getElementById('progress-bar').style.width = perc + '%';
+            document.getElementById('progress-text').innerText = `진행률: ${Math.round(perc)}%`;
+            document.getElementById('counter-text').innerText = `${answered} / 50 ITEMS`;
+        }
+
+        function showResults() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            const scores = { CP: 0, NP: 0, A: 0, FC: 0, AC: 0 };
+            questions.forEach(q => { scores[q.category] += (answers[q.id] || 0); });
+
+            const data = categoryOrder.map(key => scores[key]);
+            renderChart(data);
+            processAnalysis(scores);
+        }
+
+        function renderChart(data) {
+            const ctx = document.getElementById('egogramChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['부성형(CP)', '모성형(NP)', '이성형(A)', '자유형(FC)', '순응형(AC)'],
+                    datasets: [
+                        {
+                            type: 'line',
+                            label: '에너지 흐름',
+                            data: data,
+                            borderColor: '#0f172a',
+                            borderWidth: 4,
+                            pointRadius: 6,
+                            pointBackgroundColor: '#fff',
+                            fill: false,
+                            tension: 0.1,
+                            zIndex: 10
+                        },
+                        {
+                            label: '점수',
+                            data: data,
+                            backgroundColor: ['#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#8B5CF6'],
+                            borderRadius: 10,
+                            barThickness: 40
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            max: 30,
+                            ticks: { stepSize: 10, font: { weight: 'bold' } },
+                            grid: { display: false }
+                        },
+                        x: { grid: { display: false }, ticks: { font: { weight: 'black', size: 10 } } }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { backgroundColor: '#0f172a', padding: 12, borderRadius: 12 }
+                    }
+                },
+                plugins: [{
+                    id: 'limitLines',
+                    afterDraw: (chart) => {
+                        const {ctx, chartArea: {left, right}, scales: {y}} = chart;
+                        ctx.save();
+                        
+                        // 과함(23)
+                        ctx.setLineDash([10, 5]);
+                        ctx.strokeStyle = '#EF4444'; ctx.lineWidth = 2;
+                        ctx.beginPath(); ctx.moveTo(left, y.getPixelForValue(23)); ctx.lineTo(right, y.getPixelForValue(23)); ctx.stroke();
+                        ctx.fillStyle = '#EF4444'; ctx.font = 'bold 10px Arial'; ctx.fillText('OVER(23)', right - 50, y.getPixelForValue(23) - 5);
+
+                        // 부족(13)
+                        ctx.strokeStyle = '#3B82F6';
+                        ctx.beginPath(); ctx.moveTo(left, y.getPixelForValue(13)); ctx.lineTo(right, y.getPixelForValue(13)); ctx.stroke();
+                        ctx.fillStyle = '#3B82F6'; ctx.fillText('LACK(13)', right - 50, y.getPixelForValue(13) - 5);
+                        
+                        ctx.restore();
+                    }
+                }]
+            });
+        }
+
+        function processAnalysis(scores) {
+            const sorted = Object.entries(scores).sort((a,b) => b[1] - a[1]);
+            const top = sorted[0][0];
+            const typeEl = document.getElementById('analysis-type');
+            const detailEl = document.getElementById('analysis-detail');
+
+            let type = "균형 잡힌 자아";
+            let detail = "전체적으로 조화로운 상태입니다. 상황에 맞춰 에너지를 잘 조절하고 계시네요.";
+
+            if (top === 'CP' && scores.A > 20) {
+                type = "엄격한 지휘관";
+                detail = "정의감이 강하고 결단력이 높습니다. 다만 주변 사람들을 본인의 잣대로 평가하여 피곤하게 할 수 있으니 유연함이 필요합니다.";
+            } else if (top === 'NP') {
+                type = "헌신적 보살";
+                detail = "타인에 대한 배려와 공감이 뛰어납니다. 하지만 남을 챙기느라 정작 본인의 욕구를 억누르고 있지는 않은지 확인해 보세요.";
+            } else if (top === 'A') {
+                type = "인간 계산기";
+                detail = "매우 논리적이고 객관적입니다. 실수 없는 처리가 장점이지만 차갑고 냉정해 보일 수 있으니 감정적 교류를 늘려보세요.";
+            } else if (top === 'FC') {
+                type = "자유로운 영혼";
+                detail = "아이디어가 풍부하고 낙천적입니다. 즐거움을 추구하지만 가끔 무책임하거나 자기중심적이라는 오해를 받을 수 있으니 주의하세요.";
+            } else if (top === 'AC') {
+                type = "순응하는 협력자";
+                detail = "매우 예의 바르고 협조적입니다. 타인의 기대를 저버리지 않으려 노력하지만, 속마음은 스트레스로 지쳐있을 가능성이 큽니다.";
+            }
+
+            typeEl.innerText = `"${type}"`;
+            detailEl.innerText = detail;
+        }
+
+        init();
+    </script>
+</body>
+</html>
